@@ -118,7 +118,7 @@ export async function createKmoneyPayin({
   });
 
   const payload = data.payload || {};
-  const intentUrl = payload.intent_url || payload.upi_intent_url || payload.qr_string || '';
+  const intentUrl = readIntentUrl(payload);
   if (!intentUrl) {
     throw new Error('KMoneyPay did not return a UPI intent URL');
   }
@@ -127,7 +127,7 @@ export async function createKmoneyPayin({
     reference_id: payload.reference_id || referenceId,
     amount: payload.txn_amount || amountValue(amount).toFixed(2),
     intent_url: intentUrl,
-    status: 'PENDING',
+    status: readPayinStatus(payload) || 'PENDING',
     raw: payload,
   };
 }
@@ -141,10 +141,33 @@ export async function getKmoneyPayinStatus(orderId) {
   return {
     reference_id: payload.reference_id || referenceId,
     amount: payload.txn_amount,
-    status: String(payload.status || '').toUpperCase(),
+    status: readPayinStatus(payload),
     utr: payload.utr || null,
     raw: payload,
   };
+}
+
+/** Live initiate returns payload.intent; docs also mention intent_url. */
+export function readIntentUrl(payload = {}) {
+  const candidates = [
+    payload.intent,
+    payload.intent_url,
+    payload.upi_intent_url,
+    payload.qr_string,
+    payload.upi_string,
+  ];
+  for (const value of candidates) {
+    const text = String(value || '').trim();
+    if (text) return text;
+  }
+  return '';
+}
+
+/** Live status returns payload.get_intent_status; docs mention status. */
+export function readPayinStatus(payload = {}) {
+  return String(
+    payload.get_intent_status || payload.status || payload.event_status || ''
+  ).toUpperCase();
 }
 
 export function isKmoneyPaidStatus(status) {

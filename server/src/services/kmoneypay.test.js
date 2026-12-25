@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import assert from 'assert';
-import { verifyKmoneyWebhook, amountsMatch } from './kmoneypay.js';
+import { verifyKmoneyWebhook, amountsMatch, readIntentUrl, readPayinStatus } from './kmoneypay.js';
 
 process.env.KMONEYPAY_API_KEY = 'test-key';
 process.env.KMONEYPAY_API_SECRET = 'test-secret';
@@ -38,5 +38,12 @@ assert.equal(
 );
 assert.equal(amountsMatch('199.00', 199), true);
 assert.equal(amountsMatch('199.00', '198.00'), false);
+assert.equal(
+  readIntentUrl({ intent: 'upi://pay?pa=merchant@upi&am=100' }),
+  'upi://pay?pa=merchant@upi&am=100'
+);
+assert.equal(readIntentUrl({ intent_url: 'upi://pay?pa=docs@upi' }), 'upi://pay?pa=docs@upi');
+assert.equal(readPayinStatus({ get_intent_status: 'PENDING' }), 'PENDING');
+assert.equal(readPayinStatus({ status: 'SUCCESS' }), 'SUCCESS');
 
 console.log('kmoneypay webhook checks passed');
