@@ -151,6 +151,7 @@ export const api = {
       authentication_url?: string;
       pay_now_url?: string;
       payment_page_url?: string;
+      payment_provider?: string;
       amount?: string;
     }>('/orders', { method: 'POST', body: JSON.stringify(data) }),
   getPaymentStatus: (orderId: string) =>
@@ -163,7 +164,7 @@ export const api = {
       txn_id?: string;
       error?: string;
     }>(`/payments/status/${orderId}`),
-  getPaymentConfig: () => request<{ enabled: boolean; methods: string[] }>('/payments/config'),
+  getPaymentConfig: () => request<{ enabled: boolean; methods: string[]; provider?: string | null }>('/payments/config'),
   lookupPincode: (pincode: string) =>
     request<{
       pincode: string;

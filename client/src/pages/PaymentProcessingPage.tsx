@@ -9,6 +9,7 @@ interface PayState {
   orderNumber: string;
   intentUrl: string;
   payNowUrl?: string;
+  provider?: string;
   total: number;
   payment_method: string;
 }
@@ -24,6 +25,7 @@ function loadStored(): PayState | null {
       orderNumber: p.orderNumber,
       intentUrl: p.intentUrl || '',
       payNowUrl: p.payNowUrl || '',
+      provider: p.provider || '',
       total: Number(p.total || p.amount || 0),
       payment_method: 'upi',
     };
@@ -34,7 +36,7 @@ function loadStored(): PayState | null {
 
 function friendlyStatus(code: string): string {
   const s = (code || '').toUpperCase();
-  if (s === 'CHARGED') return 'Payment received';
+  if (s === 'CHARGED' || s === 'SUCCESS') return 'Payment received';
   if (s.includes('FAIL') || s.includes('DECLINED')) return 'Payment failed';
   if (s === 'PENDING_VBV' || s === 'PENDING' || s === 'NEW' || s === 'AUTHORIZING') {
     return 'Waiting for payment…';
@@ -68,8 +70,8 @@ export default function PaymentProcessingPage() {
       navigate('/checkout');
       return;
     }
-    // Prefer HDFC Pay Now page (same as Dyntra)
-    if (data.payNowUrl && !opened) {
+    // HDFC hosted page only; KMoneyPay stays on this QR screen
+    if (data.payNowUrl && data.provider !== 'kmoneypay' && !opened) {
       setOpened(true);
       window.location.href = data.payNowUrl;
       return;
@@ -129,16 +131,17 @@ export default function PaymentProcessingPage() {
         <Breadcrumbs items={[{ label: 'Checkout', path: '/checkout' }, { label: 'UPI Payment' }]} />
 
         <div className="mt-5 bg-white border border-[#e8e8e8] overflow-hidden">
-          {/* HDFC brand strip */}
           <div className="flex items-center gap-3 px-5 py-4 border-b border-[#f0f0f0] bg-white">
-            <img
-              src="/images/payments/hdfc-logo.svg"
-              alt="HDFC Bank"
-              className="w-11 h-11 rounded-lg border border-[#e8e8e8] object-contain bg-white"
-            />
+            <div className="w-11 h-11 rounded-lg bg-[#0f1724] text-white flex items-center justify-center text-[10px] font-bold">
+              UPI
+            </div>
             <div className="min-w-0">
-              <p className="text-sm font-bold text-[#1a1a1a]">UPI by HDFC</p>
-              <p className="text-xs font-medium text-[#004c8f]">HDFC Bank SmartGateway</p>
+              <p className="text-sm font-bold text-[#1a1a1a]">
+                {data.provider === 'hdfc' ? 'UPI by HDFC' : 'UPI by KMoneyPay'}
+              </p>
+              <p className="text-xs font-medium text-[#004c8f]">
+                {data.provider === 'hdfc' ? 'HDFC Bank SmartGateway' : 'KMoneyPay UPI collection'}
+              </p>
             </div>
             {phase === 'waiting' && (
               <Loader2 size={18} className="ml-auto text-[#6b6b6b] animate-spin shrink-0" />
@@ -258,7 +261,7 @@ export default function PaymentProcessingPage() {
 
           <div className="px-5 py-3 border-t border-[#f0f0f0] bg-[#faf9f7] flex items-center justify-center gap-1.5 text-[10px] text-[#6b6b6b]">
             <ShieldCheck size={12} className="text-[#004c8f]" />
-            Secured by HDFC Bank SmartGateway
+            {data.provider === 'hdfc' ? 'Secured by HDFC Bank SmartGateway' : 'Secured by KMoneyPay'}
           </div>
         </div>
       </div>

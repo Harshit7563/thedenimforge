@@ -370,7 +370,7 @@ export default function ProductPage() {
               <Accordion title="Shipping & returns">
                 <p className="mb-2">Delivery 3–7 business days pan India. Bulk (50+) in 7–10 days.</p>
                 <p className="mb-2">Shipping ₹199 · Free above ₹25,000.</p>
-                <p>Defective items returnable in 7 days. Payment: COD only.</p>
+                <p>Defective items returnable in 7 days. Payment: UPI or COD.</p>
               </Accordion>
             </div>
           </div>

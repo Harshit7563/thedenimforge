@@ -50,7 +50,7 @@ export default function AdminOrders() {
                       const mapped = r.mapped as { gateway_status?: string; is_paid?: boolean } | undefined;
                       const hdfc = r.hdfc as { status?: string } | undefined;
                       alert(
-                        `Order ${r.order_number}\nHDFC: ${hdfc?.status || mapped?.gateway_status}\nPaid: ${mapped?.is_paid ? 'YES' : 'NO'}`
+                        `Order ${r.order_number}\nGateway: ${hdfc?.status || mapped?.gateway_status}\nPaid: ${mapped?.is_paid ? 'YES' : 'NO'}`
                       );
                       adminApi.getOrders().then(setOrders).catch(() => {});
                     } catch (err) {
@@ -59,7 +59,7 @@ export default function AdminOrders() {
                   }}
                   className="h-9 px-3 border border-[#004c8f] text-[#004c8f] rounded-lg text-xs font-semibold"
                 >
-                  Check HDFC status
+                  Check UPI status
                 </button>
               )}
               <span className="text-xs text-gray-400">{new Date(o.created_at as string).toLocaleString('en-IN')}</span>

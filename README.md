@@ -76,11 +76,27 @@ sudo certbot --nginx -d thedenimforge.com -d www.thedenimforge.com
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
+## KMoneyPay UPI
+
+Checkout uses KMoneyPay when `KMONEYPAY_API_KEY` and `KMONEYPAY_API_SECRET` are set in `server/.env`.
+
+Pay-in callback URL (save this in the KMoneyPay dashboard as the Payin Callback URL):
+
+```
+https://thedenimforge.com/api/payments/kmoneypay/callback
+```
+
+Ask KMoneyPay to whitelist the VPS public IP. The API rejects calls from IPs that are not on the merchant whitelist.
+
+```
+KMONEYPAY_API_KEY=your_api_key
+KMONEYPAY_API_SECRET=your_api_secret
+KMONEYPAY_BASE_URL=https://www.kmoneypay.in
+```
+
 ## Admin Panel
 
 - **URL:** https://thedenimforge.com/admin
-- **Email:** codequipwebtech@gmail.com
-- **Password:** admin@denim2026
 
 Features: Dashboard, Products CRUD, Orders management, Wholesale inquiries.
 

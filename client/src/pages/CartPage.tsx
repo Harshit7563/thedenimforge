@@ -13,16 +13,17 @@ function getImage(images: CartItem['images']) {
 }
 
 export default function CartPage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { refresh } = useCart();
   const navigate = useNavigate();
   const [items, setItems] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (authLoading) return;
     if (!user) { navigate('/login', { state: { from: '/cart' } }); return; }
     api.getCart().then(setItems).catch(() => {}).finally(() => setLoading(false));
-  }, [user, navigate]);
+  }, [user, authLoading, navigate]);
 
   const remove = async (id: string) => {
     await api.removeFromCart(id);

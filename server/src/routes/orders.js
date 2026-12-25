@@ -2,7 +2,9 @@ import { Router } from 'express';
 import crypto from 'crypto';
 import pool from '../config/db.js';
 import { authMiddleware } from '../middleware/auth.js';
-import { createUpiIntentPayment, hdfcConfigured } from '../services/hdfc.js';
+import { createUpiIntentPayment } from '../services/hdfc.js';
+import { createKmoneyPayin } from '../services/kmoneypay.js';
+import { activeUpiProvider } from '../services/upiGateway.js';
 
 const router = Router();
 
@@ -123,7 +125,8 @@ router.post('/', authMiddleware, async (req, res) => {
     const requestedMethod = String(addr.payment_method || req.body.payment_method || 'cod').toLowerCase();
     const paymentMethod = requestedMethod === 'upi' ? 'upi' : 'cod';
 
-    if (paymentMethod === 'upi' && !hdfcConfigured()) {
+    const upiProvider = activeUpiProvider();
+    if (paymentMethod === 'upi' && !upiProvider) {
       await client.query('ROLLBACK');
       return res.status(503).json({ error: 'UPI payment is temporarily unavailable. Please use COD.' });
     }
@@ -143,7 +146,9 @@ router.post('/', authMiddleware, async (req, res) => {
     const paymentStatus = paymentMethod === 'upi' ? 'pending' : 'cod';
     const notes =
       req.body.notes ||
-      (paymentMethod === 'upi' ? 'Payment: UPI (HDFC SmartGateway)' : 'Payment: Cash on Delivery (COD)');
+      (paymentMethod === 'upi'
+        ? (upiProvider === 'kmoneypay' ? 'Payment: UPI (KMoneyPay)' : 'Payment: UPI (HDFC SmartGateway)')
+        : 'Payment: Cash on Delivery (COD)');
 
     const userRow = await client.query(
       'SELECT email, phone, first_name, last_name FROM users WHERE id = $1',
@@ -181,15 +186,57 @@ router.post('/', authMiddleware, async (req, res) => {
         [order.id, item.product_id, item.name, item.quantity, price, item.size, item.color]
       );
     }
-    await client.query('DELETE FROM cart_items WHERE user_id = $1', [req.user.id]);
+    // Keep the bag until UPI collection starts. A gateway failure should not empty checkout.
+    if (paymentMethod === 'cod') {
+      await client.query('DELETE FROM cart_items WHERE user_id = $1', [req.user.id]);
+    }
     await client.query('COMMIT');
 
     if (paymentMethod === 'cod') {
       return res.status(201).json(order);
     }
 
-    // UPI Intent — create HDFC order + txn after local order is committed
+    // UPI — create gateway collection after local order is committed
     try {
+      if (upiProvider === 'kmoneypay') {
+        const payin = await createKmoneyPayin({
+          orderId: order.order_number,
+          amount: total,
+          customerEmail: addr.email || user.email,
+          customerPhone: addr.phone || user.phone,
+          customerName: addr.name || [user.first_name, user.last_name].filter(Boolean).join(' '),
+        });
+
+        await pool.query(
+          `UPDATE orders
+           SET payment_txn_id = $2,
+               payment_gateway_status = $3,
+               payment_meta = $4::jsonb
+           WHERE id = $1`,
+          [
+            order.id,
+            payin.reference_id,
+            payin.status,
+            JSON.stringify({
+              gateway: 'kmoneypay',
+              intent_url: payin.intent_url,
+              amount: payin.amount,
+              reference_id: payin.reference_id,
+            }),
+          ]
+        );
+        await pool.query('DELETE FROM cart_items WHERE user_id = $1', [req.user.id]);
+
+        return res.status(201).json({
+          ...order,
+          payment_method: 'upi',
+          payment_status: 'pending',
+          payment_provider: 'kmoneypay',
+          upi_intent_url: payin.intent_url,
+          amount: payin.amount,
+        });
+      }
+
       const site = process.env.SITE_URL || process.env.CLIENT_URL || 'https://thedenimforge.com';
       const returnUrl = `${site.replace(/\/$/, '')}/api/payments/return`;
 
@@ -216,6 +263,7 @@ router.post('/', authMiddleware, async (req, res) => {
           upi.txn_id || upi.txn_uuid,
           upi.status,
           JSON.stringify({
+            gateway: 'hdfc',
             intent_url: upi.intent_url,
             authentication_url: upi.authentication_url || upi.pay_now_url,
             pay_now_url: upi.pay_now_url || upi.authentication_url,
@@ -226,11 +274,13 @@ router.post('/', authMiddleware, async (req, res) => {
           }),
         ]
       );
+      await pool.query('DELETE FROM cart_items WHERE user_id = $1', [req.user.id]);
 
       return res.status(201).json({
         ...order,
         payment_method: 'upi',
         payment_status: 'pending',
+        payment_provider: 'hdfc',
         upi_intent_url: upi.intent_url,
         authentication_url: upi.authentication_url || upi.pay_now_url,
         pay_now_url: upi.pay_now_url || upi.authentication_url,
@@ -249,7 +299,7 @@ router.post('/', authMiddleware, async (req, res) => {
         [order.id, 'INIT_FAILED', `\nUPI init error: ${payErr.message}`]
       );
       return res.status(502).json({
-        error: payErr.message || 'Could not start UPI payment. Try COD or contact support.',
+        error: 'UPI payment could not be started. Please try again or use COD.',
         order_number: order.order_number,
       });
     }

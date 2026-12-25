@@ -7,7 +7,7 @@ const PHONE = '8424939262';
 const ADDRESS =
   'Shop No 22, Building No 2, B Wing, Navkar Bahar, Ghanshyam Gupte Road, Vishnu Nagar, Dombivli West, Maharashtra — 421202';
 const WEBSITE = 'https://thedenimforge.com';
-const UPDATED = 'August 5, 2026';
+const UPDATED = 'December 25, 2026';
 
 function PolicyLayout({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -115,9 +115,9 @@ export function TermsPage() {
 
       <H2>7. Payment</H2>
       <p>
-        Currently, the only payment method on {WEBSITE} is <strong>Cash on Delivery (COD)</strong>.
-        You pay the delivery partner when the shipment is delivered. See our Fees & Payments Policy
-        for details.
+        Checkout accepts <strong>UPI</strong> and <strong>Cash on Delivery (COD)</strong>.
+        UPI is collected through KMoneyPay. COD is paid to the delivery partner when the shipment
+        arrives. See our Fees & Payments Policy for details.
       </p>
 
       <H2>8. Shipping</H2>
@@ -434,17 +434,17 @@ export function PaymentPage() {
 
       <H2>1. Accepted payment method</H2>
       <p>
-        At present, <strong>Cash on Delivery (COD)</strong> is the only payment method available on
-        the website. Online prepaid gateways (UPI / cards / net banking) are not enabled for
-        checkout.
+        Checkout accepts <strong>UPI</strong> through KMoneyPay and <strong>Cash on Delivery (COD)</strong>.
+        Cards and net banking are not enabled.
       </p>
 
-      <H2>2. How COD works</H2>
+      <H2>2. How payment works</H2>
       <ul className="list-disc pl-5 space-y-1">
-        <li>Add products to cart, checkout, and place the order — payment method is COD by default.</li>
-        <li>You receive order confirmation by email / account status.</li>
-        <li>Pay the delivery executive the order total when the parcel is delivered.</li>
-        <li>Please keep exact cash ready for the amount shown at checkout.</li>
+        <li>Add products to cart and checkout. Choose UPI or COD.</li>
+        <li>For UPI, scan the QR or open GPay, PhonePe, or Paytm and pay the amount shown.</li>
+        <li>The order is marked paid only after KMoneyPay confirms the collection.</li>
+        <li>For COD, pay the delivery executive the order total when the parcel is delivered.</li>
+        <li>Please keep exact cash ready for COD orders.</li>
       </ul>
 
       <H2>3. What you pay</H2>
@@ -546,7 +546,7 @@ export function WholesalePolicyPage() {
 
       <H2>7. Payment & credit</H2>
       <p>
-        Website checkout is COD only. Any credit period, advance, or bank transfer arrangement for
+        Website checkout accepts UPI and COD. Any credit period, advance, or bank transfer arrangement for
         large buyers must be agreed separately in writing with {COMPANY}.
       </p>
 

@@ -7,6 +7,21 @@ import {
   isPaidStatus,
   verifyReturnSignature,
 } from '../services/hdfc.js';
+import {
+  amountsMatch,
+  getKmoneyPayinStatus,
+  isKmoneyFailedStatus,
+  isKmoneyPaidStatus,
+  kmoneypayConfigured,
+  verifyKmoneyWebhook,
+} from '../services/kmoneypay.js';
+import { activeUpiProvider, upiConfigured } from '../services/upiGateway.js';
+
+function orderGateway(order) {
+  const meta = order?.payment_meta && typeof order.payment_meta === 'object' ? order.payment_meta : {};
+  if (meta.gateway === 'kmoneypay' || meta.gateway === 'hdfc') return meta.gateway;
+  return activeUpiProvider();
+}
 
 const router = Router();
 
@@ -48,7 +63,7 @@ async function markOrderFailed(orderNumber, gatewayStatus, extra = {}) {
 /** Poll / sync payment status for an order owned by the logged-in user. */
 router.get('/status/:orderId', authMiddleware, async (req, res) => {
   try {
-    if (!hdfcConfigured()) {
+    if (!upiConfigured()) {
       return res.status(503).json({ error: 'Payment gateway not configured' });
     }
 
@@ -73,8 +88,86 @@ router.get('/status/:orderId', authMiddleware, async (req, res) => {
         order_number: order.order_number,
         payment_status: 'paid',
         status: order.status,
-        gateway_status: order.payment_gateway_status || 'CHARGED',
+        gateway_status: order.payment_gateway_status || 'SUCCESS',
       });
+    }
+
+    const provider = orderGateway(order);
+
+    if (provider === 'kmoneypay') {
+      if (!kmoneypayConfigured()) {
+        return res.status(503).json({ error: 'KMoneyPay is not configured' });
+      }
+      let gateway;
+      try {
+        gateway = await getKmoneyPayinStatus(order.order_number);
+      } catch (err) {
+        console.error('KMoneyPay status error:', err.message);
+        return res.json({
+          order_number: order.order_number,
+          payment_status: order.payment_status,
+          status: order.status,
+          gateway_status: order.payment_gateway_status || 'PENDING',
+          error: err.message,
+        });
+      }
+
+      const gatewayStatus = String(gateway.status || '').toUpperCase();
+      let paymentStatus = order.payment_status;
+
+      if (isKmoneyPaidStatus(gatewayStatus)) {
+        if (gateway.amount != null && !amountsMatch(order.total_amount, gateway.amount)) {
+          console.error('KMoneyPay amount mismatch for', order.order_number);
+          return res.json({
+            order_number: order.order_number,
+            payment_status: order.payment_status,
+            status: order.status,
+            gateway_status: gatewayStatus,
+            error: 'Payment amount mismatch',
+          });
+        }
+        const updated = await markOrderPaid(order.order_number, gatewayStatus, {
+          gateway: 'kmoneypay',
+          utr: gateway.utr,
+          last_status_check: new Date().toISOString(),
+          last_status_response: gateway.raw,
+        });
+        paymentStatus = updated?.payment_status || 'paid';
+      } else if (isKmoneyFailedStatus(gatewayStatus)) {
+        await markOrderFailed(order.order_number, gatewayStatus, {
+          gateway: 'kmoneypay',
+          last_status_check: new Date().toISOString(),
+          last_status_response: gateway.raw,
+        });
+        paymentStatus = 'failed';
+      } else {
+        await pool.query(
+          `UPDATE orders SET payment_gateway_status = $2,
+             payment_meta = COALESCE(payment_meta, '{}'::jsonb) || $3::jsonb
+           WHERE id = $1`,
+          [
+            order.id,
+            gatewayStatus || 'PENDING',
+            JSON.stringify({
+              last_status_check: new Date().toISOString(),
+              last_status_response: gateway.raw,
+            }),
+          ]
+        );
+      }
+
+      return res.json({
+        order_number: order.order_number,
+        payment_status: paymentStatus,
+        status: paymentStatus === 'paid' ? 'pending' : order.status,
+        gateway_status: gatewayStatus || 'PENDING',
+        amount: gateway.amount ?? order.total_amount,
+        txn_id: gateway.utr || order.payment_txn_id,
+      });
+    }
+
+    if (!hdfcConfigured()) {
+      return res.status(503).json({ error: 'Payment gateway not configured' });
     }
 
     const customerId = order.payment_customer_id || `u${req.user.id}`.replace(/-/g, '').slice(0, 32);
@@ -321,10 +414,71 @@ router.post('/webhook', async (req, res) => {
   }
 });
 
+/** KMoneyPay pay-in webhook. Verify HMAC before marking an order paid. */
+router.post('/kmoneypay/callback', async (req, res) => {
+  try {
+    if (!kmoneypayConfigured()) {
+      return res.status(503).json({ error: 'KMoneyPay is not configured' });
+    }
+
+    const rawBody = typeof req.rawBody === 'string' ? req.rawBody : JSON.stringify(req.body || {});
+    const timestamp = req.get('x-kmoneypay-timestamp') || '';
+    const signature = req.get('x-kmoneypay-signature') || '';
+
+    if (!verifyKmoneyWebhook({ rawBody, timestamp, signature })) {
+      return res.status(401).json({ error: 'Invalid webhook signature' });
+    }
+
+    const event = req.body || {};
+    const referenceId = String(event.reference_id || '')
+      .replace(/[^A-Za-z0-9_-]/g, '')
+      .slice(0, 64);
+    const eventStatus = String(event.event_status || event.status || '').toUpperCase();
+
+    if (!referenceId) {
+      return res.status(400).json({ error: 'reference_id missing' });
+    }
+
+    const orderRes = await pool.query('SELECT * FROM orders WHERE order_number = $1', [referenceId]);
+    const order = orderRes.rows[0];
+    if (!order) {
+      return res.status(200).json({ status: 'ignored' });
+    }
+
+    if (order.payment_status === 'paid') {
+      return res.status(200).json({ status: 'ok' });
+    }
+
+    if (isKmoneyPaidStatus(eventStatus)) {
+      if (!amountsMatch(order.total_amount, event.txn_amount)) {
+        console.error('KMoneyPay webhook amount mismatch for', referenceId);
+        return res.status(200).json({ status: 'ignored' });
+      }
+      await markOrderPaid(referenceId, eventStatus, {
+        gateway: 'kmoneypay',
+        via: 'webhook',
+        utr: event.utr || null,
+      });
+    } else if (isKmoneyFailedStatus(eventStatus)) {
+      await markOrderFailed(referenceId, eventStatus, {
+        gateway: 'kmoneypay',
+        via: 'webhook',
+      });
+    }
+
+    return res.status(200).json({ status: 'ok' });
+  } catch (err) {
+    console.error('KMoneyPay webhook error:', err.message);
+    return res.status(200).json({ status: 'ok' });
+  }
+});
+
 router.get('/config', (_req, res) => {
+  const provider = activeUpiProvider();
   res.json({
-    enabled: hdfcConfigured(),
-    methods: hdfcConfigured() ? ['cod', 'upi'] : ['cod'],
+    enabled: Boolean(provider),
+    methods: provider ? ['cod', 'upi'] : ['cod'],
+    provider,
   });
 });
 

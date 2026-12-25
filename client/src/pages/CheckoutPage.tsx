@@ -52,7 +52,7 @@ function getImage(images: CartItem['images']) {
 }
 
 export default function CheckoutPage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { refresh } = useCart();
   const navigate = useNavigate();
   const [items, setItems] = useState<CartItem[]>([]);
@@ -60,6 +60,7 @@ export default function CheckoutPage() {
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState('');
   const [upiEnabled, setUpiEnabled] = useState(false);
+  const [upiProvider, setUpiProvider] = useState<string>('kmoneypay');
   const [pinStatus, setPinStatus] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle');
   const [pinHint, setPinHint] = useState('');
   const [form, setForm] = useState<ShippingForm>({
@@ -69,13 +70,15 @@ export default function CheckoutPage() {
   });
 
   useEffect(() => {
+    if (authLoading) return;
     if (!user) { navigate('/login', { state: { from: '/checkout' } }); return; }
-    Promise.all([api.getCart(), api.getMe(), api.getPaymentConfig().catch(() => ({ enabled: false, methods: ['cod'] }))])
+    Promise.all([api.getCart(), api.getMe(), api.getPaymentConfig().catch(() => ({ enabled: false, methods: ['cod'], provider: null }))])
       .then(([cart, me, payCfg]) => {
         if (!cart.length) { navigate('/cart'); return; }
         setItems(cart);
         const canUpi = Boolean(payCfg.enabled && payCfg.methods?.includes('upi'));
         setUpiEnabled(canUpi);
+        setUpiProvider(payCfg.provider || 'kmoneypay');
         setForm((f) => ({
           ...f,
           name: [me.first_name, me.last_name].filter(Boolean).join(' ') || f.name,
@@ -87,7 +90,7 @@ export default function CheckoutPage() {
       })
       .catch(() => navigate('/cart'))
       .finally(() => setLoading(false));
-  }, [user, navigate]);
+  }, [user, authLoading, navigate]);
 
   useEffect(() => {
     const pin = form.pincode;
@@ -173,25 +176,21 @@ export default function CheckoutPage() {
             orderNumber: order.order_number,
             intentUrl: order.upi_intent_url || '',
             payNowUrl: hdfcPayUrl,
+            provider: order.payment_provider || upiProvider,
             total,
             amount: order.amount || String(total),
           })
         );
 
-        // Dyntra-style: open HDFC SmartGateway page (/v2/pay/start/...) with amount
-        if (hdfcPayUrl) {
-          window.location.href = hdfcPayUrl;
-          return;
-        }
-
-        // Fallback: in-app QR / UPI intent page
-        if (order.upi_intent_url) {
+        // KMoneyPay returns a UPI intent; stay on our QR page and poll status.
+        if ((order.payment_provider || upiProvider) === 'kmoneypay' && order.upi_intent_url) {
           navigate('/payment-processing', {
             state: {
               orderId: order.id,
               orderNumber: order.order_number,
               intentUrl: order.upi_intent_url,
               payNowUrl: '',
+              provider: 'kmoneypay',
               total,
               payment_method: 'upi',
             },
@@ -199,7 +198,28 @@ export default function CheckoutPage() {
           return;
         }
 
-        throw new Error('HDFC payment page URL missing');
+        // HDFC SmartGateway hosted page, when that rail is active
+        if (hdfcPayUrl) {
+          window.location.href = hdfcPayUrl;
+          return;
+        }
+
+        if (order.upi_intent_url) {
+          navigate('/payment-processing', {
+            state: {
+              orderId: order.id,
+              orderNumber: order.order_number,
+              intentUrl: order.upi_intent_url,
+              payNowUrl: '',
+              provider: order.payment_provider || upiProvider,
+              total,
+              payment_method: 'upi',
+            },
+          });
+          return;
+        }
+
+        throw new Error('UPI payment link missing');
       }
 
       navigate('/order-success', { state: { order } });
@@ -210,8 +230,8 @@ export default function CheckoutPage() {
   };
 
   const submitLabel = placing
-    ? (form.payment_method === 'upi' ? 'Opening HDFC…' : 'Placing Order...')
-    : (form.payment_method === 'upi' ? 'Pay with HDFC UPI' : 'Place Order (COD)');
+    ? (form.payment_method === 'upi' ? 'Opening UPI…' : 'Placing Order...')
+    : (form.payment_method === 'upi' ? 'Pay with UPI' : 'Place Order (COD)');
 
   if (loading) {
     return <div className="max-w-5xl mx-auto px-4 py-20 text-center text-gray-400 animate-pulse">Loading checkout...</div>;
@@ -316,14 +336,16 @@ export default function CheckoutPage() {
                       form.payment_method === 'upi' ? 'border-[#1a1a1a] bg-[#faf9f7]' : 'border-[#e8e8e8]'
                     }`}
                   >
-                    <img
-                      src="/images/payments/hdfc-logo.svg"
-                      alt="HDFC Bank"
-                      className="w-12 h-12 shrink-0 rounded-lg border border-[#e8e8e8] bg-white object-contain"
-                    />
+                    <div className="w-12 h-12 shrink-0 rounded-lg border border-[#e8e8e8] bg-[#0f1724] text-white flex items-center justify-center text-[10px] font-bold tracking-wide">
+                      UPI
+                    </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-[#1a1a1a]">UPI by HDFC</p>
-                      <p className="text-xs font-medium text-[#004c8f] mt-0.5">HDFC Bank SmartGateway</p>
+                      <p className="text-sm font-semibold text-[#1a1a1a]">
+                        {upiProvider === 'hdfc' ? 'UPI by HDFC' : 'UPI by KMoneyPay'}
+                      </p>
+                      <p className="text-xs font-medium text-[#004c8f] mt-0.5">
+                        {upiProvider === 'hdfc' ? 'HDFC Bank SmartGateway' : 'KMoneyPay UPI collection'}
+                      </p>
                       <p className="text-[11px] text-gray-500 mt-0.5">GPay · PhonePe · Paytm</p>
                       {form.payment_method === 'upi' && (
                         <p className="text-xs text-green-700 font-medium mt-1.5">Selected</p>
@@ -402,6 +424,7 @@ export default function CheckoutPage() {
       </div>
 
       <div className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-white border-t border-[#e8e8e8] px-4 py-3 safe-bottom shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+        {error && <p className="text-xs text-red-500 mb-2">{error}</p>}
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-xs text-gray-500">Total ({totalQty} pcs)</p>

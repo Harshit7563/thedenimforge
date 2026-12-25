@@ -72,7 +72,7 @@ export default function OrderSuccessPage() {
                   {order.order_number}
                 </p>
                 {isUpi && (
-                  <p className="text-[11px] text-[#004c8f] mt-0.5">HDFC SmartGateway Order ID</p>
+                  <p className="text-[11px] text-[#004c8f] mt-0.5">UPI order ID</p>
                 )}
               </div>
             </div>
@@ -94,7 +94,7 @@ export default function OrderSuccessPage() {
               </p>
               <p className="text-xs text-green-700 mt-1 leading-relaxed">
                 {isUpi
-                  ? 'Payment confirmed in real-time through HDFC Bank SmartGateway.'
+                  ? 'Payment confirmed in real-time through UPI.'
                   : 'Thank you for your wholesale order. We will confirm shortly.'}
               </p>
             </div>
@@ -102,7 +102,7 @@ export default function OrderSuccessPage() {
             {isUpi && (
               <div className="flex items-center gap-2 text-[11px] text-[#6b6b6b]">
                 <ShieldCheck size={14} className="text-[#004c8f]" />
-                Secured by HDFC Bank SmartGateway · Merchant SG6133
+                Secured UPI checkout
               </div>
             )}
           </div>

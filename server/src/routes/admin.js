@@ -54,15 +54,61 @@ router.get('/orders', adminMiddleware, async (_req, res) => {
   }
 });
 
-/** Sync UPI order status from HDFC Order Status API (raw + update DB). */
+/** Sync UPI order status from the active gateway (raw + update DB). */
 router.get('/orders/:id/payment-status', adminMiddleware, async (req, res) => {
   try {
     const { getHdfcOrderStatus, hdfcConfigured } = await import('../services/hdfc.js');
-    if (!hdfcConfigured()) return res.status(503).json({ error: 'HDFC not configured' });
+    const { getKmoneyPayinStatus, kmoneypayConfigured, isKmoneyPaidStatus, amountsMatch } = await import('../services/kmoneypay.js');
 
     const orderRes = await pool.query('SELECT * FROM orders WHERE id = $1', [req.params.id]);
     const order = orderRes.rows[0];
     if (!order) return res.status(404).json({ error: 'Order not found' });
+
+    const meta = order.payment_meta && typeof order.payment_meta === 'object' ? order.payment_meta : {};
+    const useKmoney = meta.gateway === 'kmoneypay' || (!meta.gateway && kmoneypayConfigured());
+
+    if (useKmoney) {
+      if (!kmoneypayConfigured()) return res.status(503).json({ error: 'KMoneyPay not configured' });
+      let gateway;
+      try {
+        gateway = await getKmoneyPayinStatus(order.order_number);
+      } catch (err) {
+        return res.status(502).json({
+          error: err.message,
+          details: err.payload || null,
+          order_number: order.order_number,
+          local_payment_status: order.payment_status,
+          local_gateway_status: order.payment_gateway_status,
+        });
+      }
+      const gatewayStatus = String(gateway.status || '').toUpperCase();
+      const paid = isKmoneyPaidStatus(gatewayStatus) && (gateway.amount == null || amountsMatch(order.total_amount, gateway.amount));
+      if (paid) {
+        await pool.query(
+          `UPDATE orders SET payment_status='paid', status=CASE WHEN status='awaiting_payment' THEN 'pending' ELSE status END,
+           payment_gateway_status=$2, paid_at=COALESCE(paid_at, NOW()),
+           payment_meta = COALESCE(payment_meta, '{}'::jsonb) || $3::jsonb
+           WHERE id=$1`,
+          [order.id, gatewayStatus, JSON.stringify({ gateway: 'kmoneypay', utr: gateway.utr })]
+        );
+      } else {
+        await pool.query(`UPDATE orders SET payment_gateway_status=$2 WHERE id=$1`, [order.id, gatewayStatus]);
+      }
+      return res.json({
+        order_number: order.order_number,
+        local_before: {
+          payment_status: order.payment_status,
+          gateway_status: order.payment_gateway_status,
+        },
+        kmoneypay: gateway.raw,
+        mapped: {
+          gateway_status: gatewayStatus,
+          is_paid: paid,
+        },
+      });
+    }
+
+    if (!hdfcConfigured()) return res.status(503).json({ error: 'HDFC not configured' });
 
     const customerId = order.payment_customer_id || 'guest';
     let gateway;
