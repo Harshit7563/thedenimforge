@@ -1,11 +1,17 @@
-export default function UpiMark({ size = 48 }: { size?: number }) {
+export default function UpiMark({
+  height = 32,
+  className = '',
+}: {
+  height?: number;
+  className?: string;
+}) {
   return (
     <img
       src="/images/payments/upi-logo.svg"
       alt="UPI"
-      width={size}
-      height={size}
-      className="shrink-0 rounded-xl bg-white"
+      height={height}
+      className={`shrink-0 w-auto ${className}`}
+      style={{ height }}
     />
   );
 }

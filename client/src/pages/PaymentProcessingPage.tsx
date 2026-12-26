@@ -133,9 +133,11 @@ export default function PaymentProcessingPage() {
 
         <div className="mt-5 bg-white border border-[#e8e8e8] overflow-hidden">
           <div className="flex items-center gap-3 px-5 py-4 border-b border-[#f0f0f0] bg-white">
-            <UpiMark size={44} />
+            <div className="shrink-0 rounded-lg border border-[#ece7df] bg-white px-2 py-1.5">
+              <UpiMark height={32} />
+            </div>
             <div className="min-w-0">
-              <p className="text-sm font-bold text-[#1a1a1a]">UPI</p>
+              <p className="text-sm font-bold text-[#1a1a1a]">Pay with UPI</p>
               <p className="text-xs text-[#6b6b6b]">GPay · PhonePe · Paytm · BHIM</p>
             </div>
             {phase === 'waiting' && (

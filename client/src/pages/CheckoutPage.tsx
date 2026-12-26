@@ -236,7 +236,11 @@ export default function CheckoutPage() {
 
   const payButton = (
     <span className="inline-flex items-center justify-center gap-2.5">
-      {form.payment_method === 'upi' && !placing && <UpiMark size={28} />}
+      {form.payment_method === 'upi' && !placing && (
+        <span className="inline-flex items-center rounded-md bg-white px-1.5 py-0.5">
+          <UpiMark height={20} />
+        </span>
+      )}
       {placing && form.payment_method === 'upi' ? <Loader2 size={16} className="animate-spin" /> : null}
       <span>{submitLabel}</span>
     </span>
@@ -345,9 +349,11 @@ export default function CheckoutPage() {
                       form.payment_method === 'upi' ? 'border-[#1a1a1a] bg-[#faf9f7]' : 'border-[#e8e8e8]'
                     }`}
                   >
-                    <UpiMark size={52} />
+                    <div className="shrink-0 rounded-lg border border-[#ece7df] bg-white px-2.5 py-2">
+                      <UpiMark height={36} />
+                    </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-base font-semibold text-[#1a1a1a]">UPI</p>
+                      <p className="text-base font-semibold text-[#1a1a1a]">Pay with UPI</p>
                       <p className="text-xs text-gray-500 mt-0.5">GPay · PhonePe · Paytm · BHIM</p>
                       {form.payment_method === 'upi' && (
                         <p className="text-xs text-green-700 font-medium mt-1.5">Selected</p>
