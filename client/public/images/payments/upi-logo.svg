@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" role="img" aria-label="UPI">
+  <rect width="72" height="72" rx="16" fill="#ffffff"/>
+  <rect x="1" y="1" width="70" height="70" rx="15" fill="none" stroke="#ece7df"/>
+  <path fill="#F47920" d="M18 16h22.5L52 28.2 40.5 40.4H18l11.2-12.2L18 16z"/>
+  <path fill="#0B8F4D" d="M54 56H31.5L20 43.8 31.5 31.6H54L42.8 43.8 54 56z"/>
+  <path fill="#ffffff" d="M33.2 28.2h7.2L36.8 32l-3.6-3.8z"/>
+</svg>

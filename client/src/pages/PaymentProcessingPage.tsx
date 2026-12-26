@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Loader2, Smartphone, ArrowLeft, CheckCircle2, XCircle, ShieldCheck } from 'lucide-react';
 import { api, formatPrice } from '../lib/api';
 import Breadcrumbs from '../components/Breadcrumbs';
+import UpiMark from '../components/UpiMark';
 
 interface PayState {
   orderId: string;
@@ -132,16 +133,10 @@ export default function PaymentProcessingPage() {
 
         <div className="mt-5 bg-white border border-[#e8e8e8] overflow-hidden">
           <div className="flex items-center gap-3 px-5 py-4 border-b border-[#f0f0f0] bg-white">
-            <div className="w-11 h-11 rounded-lg bg-[#0f1724] text-white flex items-center justify-center text-[10px] font-bold">
-              UPI
-            </div>
+            <UpiMark size={44} />
             <div className="min-w-0">
-              <p className="text-sm font-bold text-[#1a1a1a]">
-                {data.provider === 'hdfc' ? 'UPI by HDFC' : 'UPI by KMoneyPay'}
-              </p>
-              <p className="text-xs font-medium text-[#004c8f]">
-                {data.provider === 'hdfc' ? 'HDFC Bank SmartGateway' : 'KMoneyPay UPI collection'}
-              </p>
+              <p className="text-sm font-bold text-[#1a1a1a]">UPI</p>
+              <p className="text-xs text-[#6b6b6b]">GPay · PhonePe · Paytm · BHIM</p>
             </div>
             {phase === 'waiting' && (
               <Loader2 size={18} className="ml-auto text-[#6b6b6b] animate-spin shrink-0" />
@@ -261,7 +256,7 @@ export default function PaymentProcessingPage() {
 
           <div className="px-5 py-3 border-t border-[#f0f0f0] bg-[#faf9f7] flex items-center justify-center gap-1.5 text-[10px] text-[#6b6b6b]">
             <ShieldCheck size={12} className="text-[#004c8f]" />
-            {data.provider === 'hdfc' ? 'Secured by HDFC Bank SmartGateway' : 'Secured by KMoneyPay'}
+            Secure UPI payment
           </div>
         </div>
       </div>

@@ -7,6 +7,7 @@ import { useCart } from '../context/CartContext';
 import SafeImage from '../components/SafeImage';
 import { FALLBACK_IMAGE } from '../lib/images';
 import Breadcrumbs from '../components/Breadcrumbs';
+import UpiMark from '../components/UpiMark';
 
 const INDIAN_STATES = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat',
@@ -233,6 +234,14 @@ export default function CheckoutPage() {
     ? (form.payment_method === 'upi' ? 'Opening UPI…' : 'Placing Order...')
     : (form.payment_method === 'upi' ? 'Pay with UPI' : 'Place Order (COD)');
 
+  const payButton = (
+    <span className="inline-flex items-center justify-center gap-2.5">
+      {form.payment_method === 'upi' && !placing && <UpiMark size={28} />}
+      {placing && form.payment_method === 'upi' ? <Loader2 size={16} className="animate-spin" /> : null}
+      <span>{submitLabel}</span>
+    </span>
+  );
+
   if (loading) {
     return <div className="max-w-5xl mx-auto px-4 py-20 text-center text-gray-400 animate-pulse">Loading checkout...</div>;
   }
@@ -336,17 +345,10 @@ export default function CheckoutPage() {
                       form.payment_method === 'upi' ? 'border-[#1a1a1a] bg-[#faf9f7]' : 'border-[#e8e8e8]'
                     }`}
                   >
-                    <div className="w-12 h-12 shrink-0 rounded-lg border border-[#e8e8e8] bg-[#0f1724] text-white flex items-center justify-center text-[10px] font-bold tracking-wide">
-                      UPI
-                    </div>
+                    <UpiMark size={52} />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-[#1a1a1a]">
-                        {upiProvider === 'hdfc' ? 'UPI by HDFC' : 'UPI by KMoneyPay'}
-                      </p>
-                      <p className="text-xs font-medium text-[#004c8f] mt-0.5">
-                        {upiProvider === 'hdfc' ? 'HDFC Bank SmartGateway' : 'KMoneyPay UPI collection'}
-                      </p>
-                      <p className="text-[11px] text-gray-500 mt-0.5">GPay · PhonePe · Paytm</p>
+                      <p className="text-base font-semibold text-[#1a1a1a]">UPI</p>
+                      <p className="text-xs text-gray-500 mt-0.5">GPay · PhonePe · Paytm · BHIM</p>
                       {form.payment_method === 'upi' && (
                         <p className="text-xs text-green-700 font-medium mt-1.5">Selected</p>
                       )}
@@ -412,8 +414,12 @@ export default function CheckoutPage() {
 
               {error && <p className="text-sm text-red-500 mt-3">{error}</p>}
 
-              <button type="submit" disabled={placing} className="btn-primary w-full mt-5 hidden md:flex">
-                {submitLabel}
+              <button
+                type="submit"
+                disabled={placing}
+                className="mt-5 hidden md:flex w-full h-12 items-center justify-center rounded-xl bg-[#111] text-white text-sm font-semibold tracking-normal normal-case hover:bg-[#c8102e] transition disabled:opacity-50"
+              >
+                {payButton}
               </button>
               <p className="text-[10px] text-gray-400 text-center mt-3 hidden md:flex items-center justify-center gap-1">
                 <ShieldCheck size={12} /> By placing order you agree to our Terms & Conditions
@@ -430,8 +436,8 @@ export default function CheckoutPage() {
             <p className="text-xs text-gray-500">Total ({totalQty} pcs)</p>
             <p className="text-xl font-bold text-[#1a1a1a]">{formatPrice(total)}</p>
           </div>
-          <button type="submit" form="checkout-form" disabled={placing} className="flex-1 max-w-[200px] h-12 bg-[#111] text-white text-xs font-bold uppercase tracking-[0.14em] disabled:opacity-50">
-            {submitLabel}
+          <button type="submit" form="checkout-form" disabled={placing} className="flex-1 max-w-[220px] h-12 rounded-xl bg-[#111] text-white text-sm font-semibold disabled:opacity-50">
+            {payButton}
           </button>
         </div>
       </div>

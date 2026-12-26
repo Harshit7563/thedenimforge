@@ -116,7 +116,7 @@ export function TermsPage() {
       <H2>7. Payment</H2>
       <p>
         Checkout accepts <strong>UPI</strong> and <strong>Cash on Delivery (COD)</strong>.
-        UPI is collected through KMoneyPay. COD is paid to the delivery partner when the shipment
+        UPI is paid in GPay, PhonePe, Paytm, or any UPI app. COD is paid to the delivery partner when the shipment
         arrives. See our Fees & Payments Policy for details.
       </p>
 
@@ -434,7 +434,7 @@ export function PaymentPage() {
 
       <H2>1. Accepted payment method</H2>
       <p>
-        Checkout accepts <strong>UPI</strong> through KMoneyPay and <strong>Cash on Delivery (COD)</strong>.
+        Checkout accepts <strong>UPI</strong> and <strong>Cash on Delivery (COD)</strong>.
         Cards and net banking are not enabled.
       </p>
 
@@ -442,7 +442,7 @@ export function PaymentPage() {
       <ul className="list-disc pl-5 space-y-1">
         <li>Add products to cart and checkout. Choose UPI or COD.</li>
         <li>For UPI, scan the QR or open GPay, PhonePe, or Paytm and pay the amount shown.</li>
-        <li>The order is marked paid only after KMoneyPay confirms the collection.</li>
+        <li>The order is marked paid only after the UPI payment is confirmed.</li>
         <li>For COD, pay the delivery executive the order total when the parcel is delivered.</li>
         <li>Please keep exact cash ready for COD orders.</li>
       </ul>
