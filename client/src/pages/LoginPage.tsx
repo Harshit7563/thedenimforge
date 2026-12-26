@@ -53,12 +53,14 @@ export default function LoginPage() {
     <div className="min-h-[70vh] flex items-center justify-center px-4 py-12 bg-[#f6f4f0]">
       <div className="w-full max-w-md bg-white border border-[#e8e8e8] p-6 sm:p-10">
         <p className="text-[11px] uppercase tracking-[0.28em] text-[#c8102e] font-semibold text-center mb-2">Account</p>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold text-center mb-2">
+        <h1 className={`font-display text-3xl sm:text-4xl font-bold text-center ${step === 'form' ? 'mb-8' : 'mb-2'}`}>
           {step === 'form' ? 'Sign in' : 'Verify email'}
         </h1>
-        <p className="text-sm text-[#6b6b6b] text-center mb-8">
-          {step === 'form' ? 'Login to your wholesale account' : 'We sent a one-time code to your email'}
-        </p>
+        {step === 'otp' && (
+          <p className="text-sm text-[#6b6b6b] text-center mb-8">
+            We sent a one-time code to your email
+          </p>
+        )}
 
         {step === 'form' ? (
           <form onSubmit={handleSendOtp} className="space-y-4">
