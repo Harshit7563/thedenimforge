@@ -76,23 +76,6 @@ sudo certbot --nginx -d thedenimforge.com -d www.thedenimforge.com
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-## OTP email
-
-Login and registration codes use Brevo when `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` are set. The free Brevo plan allows 300 emails a day.
-
-1. Create a free account at https://www.brevo.com
-2. Add and authenticate `thedenimforge.com` in Brevo. The domain DNS is on GoDaddy.
-3. Create a sender such as `otp@thedenimforge.com`
-4. Put the API key in `server/.env`:
-
-```
-BREVO_API_KEY=your_brevo_api_key
-BREVO_SENDER_EMAIL=otp@thedenimforge.com
-BREVO_SENDER_NAME=The Denim Forge
-```
-
-Until those values are set, the server keeps using EmailJS.
-
 ## KMoneyPay UPI
 
 Checkout uses KMoneyPay when `KMONEYPAY_API_KEY` and `KMONEYPAY_API_SECRET` are set in `server/.env`.
