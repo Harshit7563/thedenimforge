@@ -46,7 +46,7 @@ export default function OtpVerifyForm({ email, loading, error, info, onVerify, o
           Enter the 6-digit code sent to <span className="text-[#111] font-semibold">{email}</span>
         </p>
         <p className="text-xs text-center text-[#6b6b6b]">
-          Email inbox mein na dikhe to Spam folder check karein.
+          If the email is not in your inbox, check your Spam folder.
         </p>
         <div>
           <label className="text-xs font-bold uppercase tracking-[0.14em] block mb-2">OTP</label>
@@ -101,10 +101,10 @@ export default function OtpVerifyForm({ email, loading, error, info, onVerify, o
               Check your email
             </h2>
             <p className="text-sm text-[#444] mt-3 leading-relaxed">
-              OTP <span className="font-semibold text-[#111]">{email}</span> par bhej diya gaya hai.
+              We sent a one-time code to <span className="font-semibold text-[#111]">{email}</span>.
             </p>
             <p className="text-sm text-[#444] mt-2 leading-relaxed">
-              Agar email receive nahi hua, to <span className="font-semibold text-[#111]">Spam</span> folder check karein.
+              If you did not receive the email, check your <span className="font-semibold text-[#111]">Spam</span> folder.
             </p>
             <button
               type="button"
@@ -112,7 +112,7 @@ export default function OtpVerifyForm({ email, loading, error, info, onVerify, o
               onClick={() => setSpamOpen(false)}
               className="btn-primary w-full mt-6"
             >
-              Theek hai
+              OK
             </button>
           </div>
         </div>
