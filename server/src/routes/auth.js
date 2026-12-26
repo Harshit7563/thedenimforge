@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 import pool from '../config/db.js';
 import { authMiddleware } from '../middleware/auth.js';
 import { generateOtp, canResend, saveOtp, verifyOtp, clearOtp } from '../services/otp.js';
-import { sendOtpEmail, emailjsConfigured } from '../services/emailjs.js';
+import { sendOtpEmail, otpMailConfigured } from '../services/otpMail.js';
 
 const router = Router();
 
@@ -41,9 +41,9 @@ async function dispatchOtp(email, purpose, toName, payload) {
   return {
     otpRequired: true,
     email,
-    message: emailjsConfigured()
+    message: otpMailConfigured()
       ? `OTP sent to ${email}`
-      : `OTP generated (EmailJS not configured — check server logs)`,
+      : `OTP generated (mail not configured — check server logs)`,
     expiresInSec: 600,
   };
 }

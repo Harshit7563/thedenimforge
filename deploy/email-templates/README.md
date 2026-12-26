@@ -1,4 +1,6 @@
-# EmailJS OTP template — The Denim Forge
+# OTP email template — The Denim Forge
+
+Brevo sends `server/src/templates/otp-verification.html` directly. The EmailJS copy below is only the fallback.
 
 ## Paste into EmailJS
 
