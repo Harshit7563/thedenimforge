@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Loader2, Smartphone, ArrowLeft, CheckCircle2, XCircle, ShieldCheck } from 'lucide-react';
 import { api, formatPrice } from '../lib/api';
 import Breadcrumbs from '../components/Breadcrumbs';
-import UpiMark from '../components/UpiMark';
+import UpiApps from '../components/UpiApps';
 
 interface PayState {
   orderId: string;
@@ -133,12 +133,11 @@ export default function PaymentProcessingPage() {
 
         <div className="mt-5 bg-white border border-[#e8e8e8] overflow-hidden">
           <div className="flex items-center gap-3 px-5 py-4 border-b border-[#f0f0f0] bg-white">
-            <div className="shrink-0 rounded-lg border border-[#ece7df] bg-white px-2 py-1.5">
-              <UpiMark height={32} />
-            </div>
             <div className="min-w-0">
               <p className="text-sm font-bold text-[#1a1a1a]">Pay with UPI</p>
-              <p className="text-xs text-[#6b6b6b]">GPay · PhonePe · Paytm · BHIM</p>
+              <div className="mt-2">
+                <UpiApps compact />
+              </div>
             </div>
             {phase === 'waiting' && (
               <Loader2 size={18} className="ml-auto text-[#6b6b6b] animate-spin shrink-0" />
@@ -184,6 +183,9 @@ export default function PaymentProcessingPage() {
                   )}
                 </div>
                 <p className="text-[11px] text-[#8a8a8a] mt-2.5">Scan with any UPI app</p>
+                <div className="mt-3 flex justify-center">
+                  <UpiApps compact />
+                </div>
 
                 <button
                   type="button"

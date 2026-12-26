@@ -7,7 +7,7 @@ import { useCart } from '../context/CartContext';
 import SafeImage from '../components/SafeImage';
 import { FALLBACK_IMAGE } from '../lib/images';
 import Breadcrumbs from '../components/Breadcrumbs';
-import UpiMark from '../components/UpiMark';
+import UpiApps from '../components/UpiApps';
 
 const INDIAN_STATES = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat',
@@ -236,11 +236,6 @@ export default function CheckoutPage() {
 
   const payButton = (
     <span className="inline-flex items-center justify-center gap-2.5">
-      {form.payment_method === 'upi' && !placing && (
-        <span className="inline-flex items-center rounded-md bg-white px-1.5 py-0.5">
-          <UpiMark height={20} />
-        </span>
-      )}
       {placing && form.payment_method === 'upi' ? <Loader2 size={16} className="animate-spin" /> : null}
       <span>{submitLabel}</span>
     </span>
@@ -345,20 +340,17 @@ export default function CheckoutPage() {
                   <button
                     type="button"
                     onClick={() => set('payment_method', 'upi')}
-                    className={`w-full flex items-center gap-3 p-4 border rounded-xl text-left transition ${
+                    className={`w-full flex flex-col gap-3 p-4 border rounded-xl text-left transition ${
                       form.payment_method === 'upi' ? 'border-[#1a1a1a] bg-[#faf9f7]' : 'border-[#e8e8e8]'
                     }`}
                   >
-                    <div className="shrink-0 rounded-lg border border-[#ece7df] bg-white px-2.5 py-2">
-                      <UpiMark height={36} />
-                    </div>
-                    <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-3">
                       <p className="text-base font-semibold text-[#1a1a1a]">Pay with UPI</p>
-                      <p className="text-xs text-gray-500 mt-0.5">GPay · PhonePe · Paytm · BHIM</p>
                       {form.payment_method === 'upi' && (
-                        <p className="text-xs text-green-700 font-medium mt-1.5">Selected</p>
+                        <p className="text-xs text-green-700 font-medium">Selected</p>
                       )}
                     </div>
+                    <UpiApps />
                   </button>
                 )}
 
